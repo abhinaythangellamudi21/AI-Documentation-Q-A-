@@ -1,0 +1,75 @@
+spring:
+  application:
+    name: ai-doc-qa-backend
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/aidocqa
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+server:
+  port: 8080
+
+# JWT Configuration
+jwt:
+  secret: ${JWT_SECRET:your-256-bit-secret-key-change-in-production-please}
+  expiration: 86400000  # 24 hours in ms
+
+# AI API Configuration
+ai:
+  anthropic:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: claude-sonnet-4-6
+    max-tokens: 1024
+  openai:
+    api-key: ${OPENAI_API_KEY:}
+    embedding-model: text-embedding-3-small
+    embedding-dimension: 1536
+
+# S3 / MinIO Configuration
+storage:
+  type: minio  # minio or s3
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    bucket: ${MINIO_BUCKET:aidocqa-files}
+  s3:
+    bucket: ${S3_BUCKET:aidocqa-files}
+    region: ${AWS_REGION:ap-south-1}
+
+# Rate Limiting
+rate-limit:
+  free-plan:
+    queries-per-day: 20
+    documents-max: 5
+  pro-plan:
+    queries-per-day: 500
+    documents-max: 100
+
+# Springdoc / Swagger
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.aidocqa: DEBUG
+    org.springframework.security: INFO
