@@ -158,4 +158,4 @@ ai-doc-qa/
 ## Author
 
 **Abhinay Thangellamudi** — Java Full Stack Developer  
-[LinkedIn](https://linkedin.com/in/YOUR_PROFILE) · [GitHub](https://github.com/abhinaythangellamudi21)
+[LinkedIn](https://www.linkedin.com/in/abhinaythangellamudi/) · [GitHub](https://github.com/abhinaythangellamudi21)
