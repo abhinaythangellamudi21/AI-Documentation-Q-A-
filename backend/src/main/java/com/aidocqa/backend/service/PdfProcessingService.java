@@ -6,6 +6,7 @@ import com.aidocqa.backend.repository.DocumentChunkRepository;
 import com.aidocqa.backend.repository.DocumentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.scheduling.annotation.Async;
@@ -74,7 +75,8 @@ public class PdfProcessingService {
     }
 
     private String extractTextFromPdf(InputStream stream, Document document) throws Exception {
-        try (PDDocument pdf = PDDocument.load(stream)) {
+        byte[] bytes = stream.readAllBytes();
+        try (PDDocument pdf = Loader.loadPDF(bytes)) {
             document.setPageCount(pdf.getNumberOfPages());
             documentRepository.save(document);
             PDFTextStripper stripper = new PDFTextStripper();

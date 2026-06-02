@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -14,16 +15,26 @@ import java.util.Map;
 @Slf4j
 public class EmbeddingService {
 
-    @Value("${ai.openai.api-key}")
+    @Value("${ai.openai.api-key:}")
     private String openAiApiKey;
 
-    @Value("${ai.openai.embedding-model}")
+    @Value("${ai.openai.embedding-model:text-embedding-3-small}")
     private String embeddingModel;
+
+    @Value("${ai.openai.embedding-dimension:1536}")
+    private int dimension;
 
     private final WebClient.Builder webClientBuilder;
 
     @SuppressWarnings("unchecked")
     public List<Double> generateEmbedding(String text) {
+        if (openAiApiKey == null || openAiApiKey.isBlank()) {
+            log.warn("OPENAI_API_KEY not set — returning zero-vector embedding (dev mode)");
+            List<Double> zeros = new ArrayList<>(dimension);
+            for (int i = 0; i < dimension; i++) zeros.add(0.0);
+            return zeros;
+        }
+
         Map<String, Object> requestBody = Map.of(
                 "input", text,
                 "model", embeddingModel

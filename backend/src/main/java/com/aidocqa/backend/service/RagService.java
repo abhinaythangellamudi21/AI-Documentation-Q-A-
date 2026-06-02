@@ -5,10 +5,13 @@ import com.aidocqa.backend.repository.DocumentChunkRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -19,46 +22,61 @@ public class RagService {
 
     private static final int TOP_K = 5;
 
-    @Value("${ai.anthropic.api-key}")
+    @Value("${ai.anthropic.api-key:}")
     private String anthropicApiKey;
 
-    @Value("${ai.anthropic.model}")
+    @Value("${ai.anthropic.model:claude-sonnet-4-6}")
     private String model;
 
-    @Value("${ai.anthropic.max-tokens}")
+    @Value("${ai.anthropic.max-tokens:1024}")
     private int maxTokens;
 
     private final DocumentChunkRepository chunkRepository;
     private final EmbeddingService embeddingService;
     private final WebClient.Builder webClientBuilder;
+    private final Environment environment;
 
     public record RagResult(String answer, List<DocumentChunk> sourceChunks) {}
 
     public RagResult answer(Long documentId, String question) {
-        List<Double> queryEmbedding = embeddingService.generateEmbedding(question);
-        String vectorString = embeddingToVector(queryEmbedding);
-
-        List<DocumentChunk> relevantChunks = chunkRepository.findTopKSimilarChunks(
-                documentId, vectorString, TOP_K);
-
+        List<DocumentChunk> relevantChunks = findRelevantChunks(documentId, question);
         String context = buildContext(relevantChunks);
         String prompt = buildPrompt(question, context);
+
+        if (anthropicApiKey == null || anthropicApiKey.isBlank()) {
+            return new RagResult(
+                    "⚠️ AI chat is disabled — ANTHROPIC_API_KEY is not configured. " +
+                    "To enable: set ANTHROPIC_API_KEY in your environment and restart. " +
+                    "However, here are the most relevant excerpts from your document:\n\n" + context,
+                    relevantChunks);
+        }
 
         String answer = callClaudeApi(prompt);
         return new RagResult(answer, relevantChunks);
     }
 
     public Flux<String> answerStream(Long documentId, String question) {
-        List<Double> queryEmbedding = embeddingService.generateEmbedding(question);
-        String vectorString = embeddingToVector(queryEmbedding);
-
-        List<DocumentChunk> relevantChunks = chunkRepository.findTopKSimilarChunks(
-                documentId, vectorString, TOP_K);
-
+        if (anthropicApiKey == null || anthropicApiKey.isBlank()) {
+            return Flux.just("⚠️ AI chat is disabled — ANTHROPIC_API_KEY is not configured.");
+        }
+        List<DocumentChunk> relevantChunks = findRelevantChunks(documentId, question);
         String context = buildContext(relevantChunks);
         String prompt = buildPrompt(question, context);
-
         return callClaudeApiStream(prompt);
+    }
+
+    private List<DocumentChunk> findRelevantChunks(Long documentId, String question) {
+        boolean isDev = isDevProfile();
+        if (isDev) {
+            log.info("Dev profile active — using fallback chunk retrieval (no pgvector)");
+            return chunkRepository.findTopKDevFallback(documentId, TOP_K);
+        }
+        List<Double> queryEmbedding = embeddingService.generateEmbedding(question);
+        return chunkRepository.findTopKSimilarChunks(documentId, embeddingToVector(queryEmbedding), TOP_K);
+    }
+
+    private boolean isDevProfile() {
+        return Arrays.asList(environment.getActiveProfiles()).contains("dev");
     }
 
     private String buildContext(List<DocumentChunk> chunks) {

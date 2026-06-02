@@ -25,7 +25,8 @@ public class DocumentChunk {
     @Column(name = "chunk_index")
     private Integer chunkIndex;
 
-    // Stored as comma-separated float string; pgvector via native query
-    @Column(name = "embedding", columnDefinition = "vector(1536)")
+    // JSON-array string of floats. In prod, this column is ALTERed to pgvector type via migration.
+    // In dev (H2), it stays as TEXT and vector similarity search is disabled.
+    @Column(name = "embedding", columnDefinition = "TEXT")
     private String embedding;
 }
