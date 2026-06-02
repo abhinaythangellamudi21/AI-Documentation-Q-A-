@@ -157,5 +157,5 @@ ai-doc-qa/
 
 ## Author
 
-**Amulya Jyothi** — Java Full Stack Developer  
-[LinkedIn](https://linkedin.com/in/YOUR_PROFILE) · [GitHub](https://github.com/YOUR_USERNAME)
+**Abhinay Thangellamudi** — Java Full Stack Developer  
+[LinkedIn](https://linkedin.com/in/YOUR_PROFILE) · [GitHub](https://github.com/abhinaythangellamudi21)
